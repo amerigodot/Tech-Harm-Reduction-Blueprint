@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Amerigo Di Maria
+# Licensed under the MIT License. See LICENSE in the project root for details.
+
 """
 🧪 Secrets Shield Integration Simulator
 Simulates and measures five integration postures for the Secrets Shield.
