@@ -1,4 +1,4 @@
-# Harm Reduction Blueprint: Modest Pythagoras
+# Harm Reduction Blueprint:
 
 This workspace operates under a **Harm Reduction Blueprint**. It rejects the illusion of absolute technological purity or total abstinence from digital networks. Instead, it adopts the materialist and compassionate paradigms of **Harm Reduction**—traditionally used in drug safety—translating them into digital operational security, development habits, and technopolitical self-defense.
 
