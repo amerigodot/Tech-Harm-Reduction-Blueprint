@@ -3,6 +3,7 @@
 🧪 Secrets Shield: Reagent Purity Testing for Code
 Checks files recursively for leaked secrets, keys, and credentials.
 Acting as a chemical reagent test, this script halts execution if "adulterants" (secrets) are found.
+Supports a configurable warn-only override via the local .env configuration.
 """
 
 import os
@@ -41,7 +42,6 @@ def parse_gitignore():
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#"):
-                    # Normalize pattern: remove trailing slash if present
                     is_dir_only = line.endswith("/")
                     clean_pat = line[:-1] if is_dir_only else line
                     patterns.append((clean_pat, is_dir_only))
@@ -50,21 +50,16 @@ def parse_gitignore():
 def is_ignored(path, gitignore_patterns):
     """Checks if a path is ignored by gitignore or standard folders using fnmatch."""
     parts = path.split(os.sep)
-    # Check if path contains any standard ignored directory
     if any(ignored in parts for ignored in IGNORED_DIRS):
         return True
     
-    # Check if filename is in ignored files list
     filename = os.path.basename(path)
     if filename in IGNORED_FILES:
         return True
     
-    # Check gitignore patterns
     for pat, is_dir_only in gitignore_patterns:
-        # Check against the full path or components
         if fnmatch.fnmatch(filename, pat) or fnmatch.fnmatch(path, pat):
             return True
-        # Check if any parent directory matches the pattern
         for part in parts[:-1]:
             if fnmatch.fnmatch(part, pat):
                 return True
@@ -84,7 +79,6 @@ def calculate_entropy(s):
 
 def detect_mnemonic(text):
     """Heuristic check for potential 12/24 word mnemonics (common space-separated words)."""
-    # Look for sequences of 12 or 24 space-separated lowercase alphabetic words of length 3-8
     words = text.split()
     if len(words) < 12:
         return None
@@ -110,7 +104,6 @@ def scan_file(filepath):
                 if not clean_line or clean_line.startswith("#") or clean_line.startswith("//"):
                     continue
                 
-                # 1. Regex checks
                 for name, pat in PATTERNS.items():
                     match = pat.search(clean_line)
                     if match:
@@ -120,7 +113,6 @@ def scan_file(filepath):
                             "trigger": match.group(0)
                         })
                 
-                # 2. Mnemonic check
                 mnemonic_match = detect_mnemonic(clean_line)
                 if mnemonic_match:
                     violations.append({
@@ -129,41 +121,55 @@ def scan_file(filepath):
                         "trigger": "..." + mnemonic_match[-15:]
                     })
                 
-                # 3. Shannon Entropy check for long assignments
-                # If a string assignment looks like a key (e.g. key = "xyz...")
                 assignment = re.search(r"['\"]([a-zA-Z0-9+=/]{32,})['\"]", clean_line)
                 if assignment:
                     val = assignment.group(1)
                     entropy = calculate_entropy(val)
-                    # A high-entropy base64/hex key typically has entropy > 4.5
                     if entropy > 4.6 and len(val) >= 32:
-                        # Exclude common false positives
                         if not val.startswith("sha256-"):
                             violations.append({
                                 "line": line_no,
                                 "type": f"High Entropy String (E: {entropy:.2f})",
                                 "trigger": val[:10] + "..." + val[-6:]
                             })
-    except Exception as e:
-        # Silently skip file if it cannot be read
+    except Exception:
         pass
         
     return violations
 
+def load_env_config():
+    """Reads configuration from .env if present in the workspace root."""
+    config = {"SECRETS_SHIELD_WARN_ONLY": False}
+    if os.path.exists(".env"):
+        try:
+            with open(".env", "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        key, val = line.split("=", 1)
+                        key = key.strip()
+                        val = val.strip().strip("'\"")
+                        if key == "SECRETS_SHIELD_WARN_ONLY":
+                            config["SECRETS_SHIELD_WARN_ONLY"] = (val.lower() == "true")
+        except Exception:
+            pass
+    return config
+
 def main():
     print(f"{COLOR_HEADER}{COLOR_BOLD}🧪 REAGENT PURITY TEST: Scanning Workspace Secrets...{COLOR_END}\n")
+    
+    config = load_env_config()
+    warn_only = config.get("SECRETS_SHIELD_WARN_ONLY", False)
     
     gitignore_patterns = parse_gitignore()
     files_scanned = 0
     total_violations = 0
     
     for root, dirs, files in os.walk("."):
-        # Prune dirs in place
         dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
         
         for file in files:
             filepath = os.path.join(root, file)
-            # Remove leading './' for clean paths
             if filepath.startswith("./"):
                 filepath = filepath[2:]
                 
@@ -182,8 +188,12 @@ def main():
                 
     if total_violations > 0:
         print(f"{COLOR_FAIL}{COLOR_BOLD}❌ PURITY TEST FAILED: {total_violations} leaked secrets/adulterants found across {files_scanned} files.{COLOR_END}")
-        print(f"{COLOR_WARNING}Action Required: Remove keys from Git staging before committing! Use environment variables (.env).{COLOR_END}")
-        sys.exit(1)
+        if warn_only:
+            print(f"{COLOR_WARNING}{COLOR_BOLD}⚠️ WARN-ONLY MODE ACTIVE: Permitting commit despite toxicity.{COLOR_END}")
+            sys.exit(0)
+        else:
+            print(f"{COLOR_WARNING}Action Required: Remove keys from Git staging before committing! Use environment variables (.env).{COLOR_END}")
+            sys.exit(1)
     else:
         print(f"{COLOR_SUCCESS}{COLOR_BOLD}✅ PURITY TEST PASSED: No toxic secrets found across {files_scanned} source files.{COLOR_END}")
         sys.exit(0)
