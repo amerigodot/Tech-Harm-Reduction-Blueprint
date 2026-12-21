@@ -1,0 +1,13 @@
+Tech Harm Reduction Blueprint — Dual Code & Doctrine Licensing Notice
+Copyright (c) 2026 Amerigo Di Maria
+
+1. Software & Automation Scripts (MIT License)
+All executable Python scripts, configuration templates, and security utilities
+(including `scripts/secrets_shield.py`, `scripts/simulate_integration.py`, and
+`.env.example`) are licensed under the MIT License (see LICENSE).
+
+2. Theoretical Manifesto & Paradigm Documentation (CC BY-SA 4.0)
+The written Harm Reduction Blueprint prose, conceptual paradigm mappings, and
+operational frameworks in `README.md` are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
