@@ -53,3 +53,9 @@ Prepare for the worst-case scenario. If a key is leaked or an environment is com
 2. **Run purity tests** (`scripts/secrets_shield.py`) before staging any change.
 3. **Enforce clean boundaries** between development layers and execution environments.
 4. **Treat data deletion as a form of care**, purging logs and caches regularly.
+
+---
+
+## 4. Licensing (Code & Doctrine)
+- **Software & Security Scripts (`scripts/`):** Licensed under the [MIT License](./LICENSE).
+- **Theoretical Framework & Paradigm Prose (`README.md`):** Licensed under [Creative Commons Attribution-ShareAlike 4.0 International (`CC BY-SA 4.0`)](./NOTICE).
